@@ -1,0 +1,4 @@
+vosk
+pyaudio
+python-docx
+reportlab
