@@ -1,36 +1,35 @@
-import pyaudio
 import queue
+import sounddevice as sd
 from app.config import SAMPLE_RATE, CHANNELS, CHUNK
 
 audio_queue = queue.Queue()
 
-def audio_callback(in_data, frame_count, time_info, status):
-    audio_queue.put(in_data)
-    return (None, pyaudio.paContinue)
+
+def audio_callback(indata, frames, time, status):
+    if status:
+        print(status)
+    audio_queue.put(bytes(indata))
+
 
 class AudioStream:
 
     def __init__(self):
-        self.audio = pyaudio.PyAudio()
         self.stream = None
 
     def start(self):
 
-        self.stream = self.audio.open(
-            format=pyaudio.paInt16,
+        self.stream = sd.RawInputStream(
+            samplerate=SAMPLE_RATE,
+            blocksize=CHUNK,
+            dtype="int16",
             channels=CHANNELS,
-            rate=SAMPLE_RATE,
-            input=True,
-            frames_per_buffer=CHUNK,
-            stream_callback=audio_callback
+            callback=audio_callback
         )
 
-        self.stream.start_stream()
+        self.stream.start()
 
     def stop(self):
 
         if self.stream:
-            self.stream.stop_stream()
+            self.stream.stop()
             self.stream.close()
-
-        self.audio.terminate()

@@ -1,6 +1,7 @@
 from docx import Document
 from reportlab.pdfgen import canvas
 
+
 def save_txt(text, path):
 
     with open(path, "w") as f:

@@ -1,34 +1,30 @@
-from app.punctuation_rules import PUNCTUATION_RULES
+import json
+from vosk import Model, KaldiRecognizer
+from app.config import SAMPLE_RATE
+from app.punctuation import PunctuationEngine
 
 
-class PunctuationEngine:
+class SpeechRecognizer:
 
-    def __init__(self):
-        self.rules = PUNCTUATION_RULES
+    def __init__(self, model_path):
 
-    def restore(self, text):
+        self.model = Model(model_path)
+        self.recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
 
-        if not text:
-            return text
+        self.punctuator = PunctuationEngine()
 
-        words = text.strip().split()
+    def process(self, data):
 
-        if not words:
-            return text
+        if self.recognizer.AcceptWaveform(data):
 
-        first_word = words[0].lower()
-        last_word = words[-1].lower()
+            result = json.loads(self.recognizer.Result())
+            text = result.get("text", "")
 
-        # Capitalize first letter
-        text = text.capitalize()
+            if text:
+                text = self.punctuator.restore(text)
 
-        # Question detection
-        if first_word in self.rules["question_words"]:
-            return text + "?"
+            return text, None
 
-        # Sentence ending detection
-        if last_word in self.rules["sentence_end_words"]:
-            return text + "."
+        partial = json.loads(self.recognizer.PartialResult())
 
-        # Default punctuation
-        return text + self.rules["default_end"]
+        return None, partial.get("partial", "")
